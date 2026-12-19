@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import OrderedDict
 
 from flask import Blueprint, render_template, request
+from sqlalchemy import func
 
 from app.models import AddonItem, FAQItem, ServiceArea, ServicePlan, SizeTier
 
@@ -86,15 +87,13 @@ def areas():
     city_filter = request.args.get("city", "").strip()
     query_text = request.args.get("q", "").strip()
 
-    all_cities = [
+    ordered_cities = [
         row[0]
         for row in ServiceArea.query.with_entities(ServiceArea.city)
-        .distinct()
-        .order_by(ServiceArea.sort_order.asc())
+        .group_by(ServiceArea.city)
+        .order_by(func.min(ServiceArea.sort_order).asc())
         .all()
     ]
-    # Keep deterministic city display order
-    ordered_cities = list(dict.fromkeys(all_cities))
 
     q = ServiceArea.query
     if city_filter:
