@@ -9,10 +9,12 @@ load_dotenv(BASE_DIR / ".env")
 
 
 def normalize_database_url(raw_url: str) -> str:
-    """Normalize Neon/Heroku postgres:// URLs for SQLAlchemy 2.x compatibility."""
+    """Normalize Neon/Heroku postgres URLs for SQLAlchemy 2.x + psycopg v3."""
     url = raw_url.strip()
     if url.startswith("postgres://"):
-        return "postgresql://" + url[len("postgres://") :]
+        url = "postgresql://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
     return url
 
 

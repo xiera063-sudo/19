@@ -31,7 +31,11 @@ def test_normalize_database_url():
     raw = "postgres://user:pass@ep-demo.neon.tech/neondb?sslmode=require"
     assert (
         normalize_database_url(raw)
-        == "postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require"
+        == "postgresql+psycopg://user:pass@ep-demo.neon.tech/neondb?sslmode=require"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host/db")
+        == "postgresql+psycopg://user:pass@host/db"
     )
 
 
