@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import threading
 from datetime import datetime
 from pathlib import Path
 
 import click
 from flask import Flask, render_template
+from sqlalchemy import inspect
+from sqlalchemy.exc import IntegrityError
 
 from app.config import Config
 from app.extensions import csrf, db
@@ -22,6 +25,41 @@ def create_app(config_class: type[Config] = Config) -> Flask:
 
     db.init_app(app)
     csrf.init_app(app)
+
+    # One-time idempotent schema & seed bootstrap for fresh serverless DBs
+    bootstrap_lock = threading.Lock()
+    bootstrap_state = {"done": False}
+
+    def ensure_db_ready() -> None:
+        if app.config.get("TESTING") or bootstrap_state["done"]:
+            return
+        with bootstrap_lock:
+            if bootstrap_state["done"]:
+                return
+            from app.models import ServicePlan
+            from app.seed import seed_all
+
+            inspector = inspect(db.engine)
+            needs_tables = not inspector.has_table("service_plans")
+            if needs_tables:
+                try:
+                    db.create_all()
+                except IntegrityError:
+                    db.session.rollback()
+            if needs_tables or db.session.query(ServicePlan.id).first() is None:
+                try:
+                    seed_all()
+                except IntegrityError:
+                    db.session.rollback()
+            bootstrap_state["done"] = True
+
+    @app.before_request
+    def _bootstrap_before_first_request():
+        from flask import request
+
+        if request.endpoint in ("static", "health"):
+            return
+        ensure_db_ready()
 
     # Register blueprints
     from app.routes.admin import admin_bp
