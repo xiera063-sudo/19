@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}常見問題 FAQ — {{ brand_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <h1>常見問題 FAQ</h1>
+    <p>包含工具清潔劑準備、寵物與嬰幼兒家庭注意事項、預約付款方式、改期取消規則與售後保障。</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container" style="max-width: 860px;">
+    <div class="filter-bar">
+      <a href="{{ url_for('main.faq') }}" class="chip {{ 'active' if not active_category else '' }}">全部分類</a>
+      {% for category in categories %}
+        <a href="{{ url_for('main.faq', category=category) }}" class="chip {{ 'active' if active_category == category else '' }}">{{ category }}</a>
+      {% endfor %}
+    </div>
+
+    <div style="display:grid; gap:2rem;">
+      {% for category, items in grouped_faqs.items() %}
+        <section>
+          <h2 style="margin:0 0 0.75rem; font-size:1.2rem; color:var(--navy);">{{ category }}</h2>
+          <div class="faq-list">
+            {% for item in items %}
+              <details class="faq-item" {{ 'open' if loop.first else '' }}>
+                <summary>{{ item.question }}</summary>
+                <div class="faq-answer">{{ item.answer|replace('**', '') }}</div>
+              </details>
+            {% endfor %}
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+
+    <div class="card" style="margin-top:2.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+      <div>
+        <h3 style="margin:0 0 0.25rem; color:var(--navy);">還有其他特殊需求想確認？</h3>
+        <p style="margin:0; font-size:0.92rem; color:var(--muted);">可於預約表單備註欄說明，或加入官方 LINE {{ brand_line_id }} 洽詢專員。</p>
+      </div>
+      <a href="{{ url_for('booking.create_booking') }}" class="btn btn-primary">前往填寫預約單</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}訂單管理後台 — {{ brand_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h1>訂單管理後台</h1>
+      <p>檢視線上預約單、篩選日期或狀態，並人工確認排班進度。</p>
+    </div>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-outline btn-sm">安全登出</button>
+    </form>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="stat-grid tabular">
+      <div class="stat-card">
+        <div class="label">總訂單數</div>
+        <div class="value">{{ counts.total }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">今日預約服務</div>
+        <div class="value" style="color:var(--teal-dark);">{{ counts.today }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">待確認</div>
+        <div class="value" style="color:#b45309;">{{ counts.pending }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">已確認</div>
+        <div class="value" style="color:#1d4ed8;">{{ counts.confirmed }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">已完工</div>
+        <div class="value" style="color:#047857;">{{ counts.completed }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1.25rem;">
+      <form method="get" action="{{ url_for('admin.dashboard') }}" style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:flex-end;">
+        <div class="form-group" style="min-width:160px;">
+          <label class="field-label" for="f-status">訂單狀態</label>
+          <select id="f-status" name="status" class="form-control">
+            <option value="">全部狀態</option>
+            {% for code, label in status_labels.items() %}
+              <option value="{{ code }}" {{ 'selected' if status_filter == code else '' }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="min-width:170px;">
+          <label class="field-label" for="f-date">服務日期</label>
+          <input id="f-date" type="date" name="date" value="{{ date_filter }}" class="form-control" />
+        </div>
+        <div class="form-group" style="flex:1; min-width:220px;">
+          <label class="field-label" for="f-q">關鍵字（編號／姓名／電話／地區）</label>
+          <input id="f-q" type="search" name="q" value="{{ q_text }}" placeholder="搜尋..." class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-navy">套用篩選</button>
+        {% if status_filter or date_filter or q_text %}
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">清除</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>預約編號</th>
+            <th>顧客 / 電話</th>
+            <th>方案 / 坪數</th>
+            <th>希望日期 / 時段</th>
+            <th>地區</th>
+            <th>預估金額</th>
+            <th>狀態</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td style="font-family:ui-monospace, monospace; font-weight:700; color:var(--navy); white-space:nowrap;">{{ b.booking_code }}</td>
+              <td>
+                <strong>{{ b.customer_name }}</strong><br />
+                <span style="font-size:0.82rem; color:var(--muted);" class="tabular">{{ b.customer_phone }}</span>
+              </td>
+              <td>
+                {{ b.plan_name_snapshot }}<br />
+                <span style="font-size:0.82rem; color:var(--muted);">{{ b.size_label_snapshot }}</span>
+              </td>
+              <td class="tabular" style="white-space:nowrap;">
+                {{ b.preferred_date.isoformat() }}<br />
+                <span style="font-size:0.82rem; color:var(--muted);">{{ b.time_slot_label.split('（')[0] }}</span>
+              </td>
+              <td>{{ b.city }}{{ b.district }}</td>
+              <td class="tabular" style="font-weight:700; color:var(--teal-dark); white-space:nowrap;">{{ b.estimated_price|twd }}</td>
+              <td><span class="badge badge-{{ b.status }}">{{ b.status_label }}</span></td>
+              <td><a href="{{ url_for('admin.booking_detail', booking_id=b.id) }}" class="btn btn-outline btn-sm">管理</a></td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="8" style="text-align:center; padding:2.5rem; color:var(--muted);">目前沒有符合篩選條件的預約訂單。</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

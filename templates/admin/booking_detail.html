@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}訂單詳情 {{ booking.booking_code }} — 管理後台{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <a href="{{ url_for('admin.dashboard') }}" style="font-size:0.88rem; color:var(--teal-dark); font-weight:600;">← 返回訂單列表</a>
+      <h1 style="margin-top:0.25rem; font-family:ui-monospace, monospace;">{{ booking.booking_code }}</h1>
+      <p>建立於 {{ booking.created_at.strftime('%Y-%m-%d %H:%M UTC') }} · 目前狀態：<span class="badge badge-{{ booking.status }}">{{ booking.status_label }}</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split-layout">
+    <div style="display:grid; gap:1.5rem;">
+      <div class="card">
+        <h2 style="margin:0 0 1rem; font-size:1.12rem; color:var(--navy);">顧客與服務地點</h2>
+        <div class="summary-rows">
+          <div class="summary-row"><span>聯絡人姓名</span><strong>{{ booking.customer_name }}</strong></div>
+          <div class="summary-row"><span>聯絡手機</span><strong class="tabular">{{ booking.customer_phone }}</strong></div>
+          <div class="summary-row"><span>Email</span><strong>{{ booking.customer_email or '未填寫' }}</strong></div>
+          <div class="summary-row"><span>希望日期與時段</span><strong class="tabular">{{ booking.preferred_date.isoformat() }} · {{ booking.time_slot_label }}</strong></div>
+          <div class="summary-row"><span>完整地址</span><strong>{{ booking.city }}{{ booking.district }} {{ booking.address }}</strong></div>
+          <div class="summary-row"><span>顧客備註</span><strong>{{ booking.notes or '無' }}</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 1rem; font-size:1.12rem; color:var(--navy);">估價金額快照（建立當下鎖定）</h2>
+        <div class="summary-rows tabular">
+          <div class="summary-row"><span>服務方案</span><strong>{{ booking.plan_name_snapshot }}（{{ booking.base_price_snapshot|twd }}）</strong></div>
+          <div class="summary-row"><span>空間坪數</span><strong>{{ booking.size_label_snapshot }}（+{{ booking.size_extra_price_snapshot|twd }}）</strong></div>
+          <div class="summary-row">
+            <span>加購項目</span>
+            <strong>
+              {% if booking.addons_snapshot %}
+                {% for addon in booking.addons_snapshot %}
+                  {{ addon.name }}（+{{ addon.price|twd }}）{% if not loop.last %}<br />{% endif %}
+                {% endfor %}
+              {% else %}
+                無加購
+              {% endif %}
+            </strong>
+          </div>
+          <div class="summary-row"><span>地區車馬費</span><strong>{{ booking.travel_fee|twd }}</strong></div>
+          <div class="summary-row"><span>預估工時</span><strong>{{ booking.estimated_hours|hours }}</strong></div>
+        </div>
+        <hr class="summary-divider" />
+        <div class="summary-total tabular">
+          <span>預估總金額</span>
+          <strong>{{ booking.estimated_price|twd }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sticky-summary">
+      <div class="summary-card">
+        <h3>更新訂單狀態與內部備註</h3>
+        <form method="post" action="{{ url_for('admin.booking_detail', booking_id=booking.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label class="field-label" for="status">處理狀態</label>
+            <select id="status" name="status" class="form-control">
+              {% for code, label in status_labels.items() %}
+                <option value="{{ code }}" {{ 'selected' if booking.status == code else '' }}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:1rem;">
+            <label class="field-label" for="admin_note">內部備註（顧客看不到）</label>
+            <textarea id="admin_note" name="admin_note" class="form-control" placeholder="例：已電聯確認由陳阿姨派工，現場備有停機車位">{{ booking.admin_note or '' }}</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">儲存變更</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

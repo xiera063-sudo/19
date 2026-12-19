@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}管理員登入 — {{ brand_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width:460px;">
+    <div class="card">
+      <h1 style="margin:0 0 0.35rem; font-size:1.45rem; color:var(--navy);">管理後台登入</h1>
+      <p style="margin:0 0 1.25rem; font-size:0.9rem; color:var(--muted);">請輸入管理員密碼以檢視預約訂單與更新處理狀態。</p>
+
+      {% if not configured %}
+        <div class="alert alert-error" style="margin-bottom:1rem;">
+          尚未偵測到 <code>ADMIN_PASSWORD_HASH</code> 環境變數。請先執行 <code>scripts/make_admin_hash.py</code> 產生密碼雜湊並設定於環境變數。
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('admin.login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group" style="margin-bottom:1rem;">
+          <label class="field-label" for="admin-password">管理員密碼</label>
+          <input id="admin-password" type="password" name="password" class="form-control" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-navy btn-lg btn-block">登入後台</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

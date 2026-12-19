@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}價目表與即時估價試算 — {{ brand_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <h1>價目表與即時估價試算</h1>
+    <p>選擇服務方案、坪數級距、加購項目與服務地區，系統即時算出預估總額與工時，滿意後可一鍵帶入預約表單。</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split-layout" data-estimator data-mode="pricing">
+    <div style="display:grid; gap:1.75rem;">
+      <div class="card">
+        <h2 class="form-section-title"><span class="form-step-badge">1</span>選擇服務方案</h2>
+        <div class="option-grid">
+          {% for plan in plans %}
+            {% set is_checked = (selected_plan == plan.slug) or (not selected_plan and loop.first) %}
+            <label class="option-card">
+              <input type="radio" name="plan_id" value="{{ plan.id }}" {{ 'checked' if is_checked else '' }} />
+              <div class="option-top">
+                <strong>{{ plan.name }}</strong>
+                <span class="option-price tabular">{{ plan.base_price|twd }} 起</span>
+              </div>
+              <span class="option-sub">{{ plan.category }} · 基本工時 {{ plan.base_hours|hours }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="form-section-title"><span class="form-step-badge">2</span>選擇空間坪數級距</h2>
+        <div class="option-grid">
+          {% for tier in size_tiers %}
+            {% set is_checked = (selected_size == tier.code) or (not selected_size and loop.first) %}
+            <label class="option-card">
+              <input type="radio" name="size_tier_id" value="{{ tier.id }}" {{ 'checked' if is_checked else '' }} />
+              <div class="option-top">
+                <strong>{{ tier.label }}</strong>
+                <span class="option-price tabular">
+                  {% if tier.extra_price > 0 %}+{{ tier.extra_price|twd }}{% else %}含基礎價{% endif %}
+                </span>
+              </div>
+              <span class="option-sub">{{ tier.description }}{% if tier.extra_hours > 0 %} · +{{ tier.extra_hours|hours }}{% endif %}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="form-section-title"><span class="form-step-badge">3</span>選配加購項目（可複選）</h2>
+        <div class="option-grid">
+          {% for addon in addons %}
+            <label class="option-card">
+              <input type="checkbox" name="addon_ids" value="{{ addon.id }}" />
+              <div class="option-top">
+                <strong>{{ addon.name }}</strong>
+                <span class="option-price tabular">+{{ addon.price|twd }}/{{ addon.unit_label }}</span>
+              </div>
+              <span class="option-sub">{{ addon.description }} · +{{ addon.extra_hours|hours }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="form-section-title"><span class="form-step-badge">4</span>選擇服務地區（計算車馬費）</h2>
+        <div class="form-group">
+          <label class="field-label" for="est-area-select">縣市與行政區</label>
+          <select id="est-area-select" name="area_id" class="form-control">
+            <option value="">請選擇服務地區（未選暫以 NT$0 計算）</option>
+            {% for city, areas in grouped_areas.items() %}
+              <optgroup label="{{ city }}">
+                {% for area in areas %}
+                  <option value="{{ area.id }}">
+                    {{ area.city }}{{ area.district }} — {% if area.travel_fee == 0 %}免車馬費{% else %}車馬費 +{{ area.travel_fee|twd }}{% endif %}
+                  </option>
+                {% endfor %}
+              </optgroup>
+            {% endfor %}
+          </select>
+          <span class="field-hint">想查看完整服務範圍與未開放區域說明？請前往 <a href="{{ url_for('main.areas') }}" style="color:var(--teal-dark); text-decoration:underline;">服務地區頁</a>。</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sticky-summary" id="estimate-summary">
+      <div class="summary-card">
+        <h3>即時估價明細</h3>
+        <div class="summary-rows tabular">
+          <div class="summary-row"><span>服務方案</span><strong id="sum-plan">—</strong></div>
+          <div class="summary-row"><span>空間坪數</span><strong id="sum-size">—</strong></div>
+          <div class="summary-row"><span>方案基礎價</span><strong id="sum-base">—</strong></div>
+          <div class="summary-row"><span>坪數級距加價</span><strong id="sum-size-extra">—</strong></div>
+          <div class="summary-row"><span>加購項目小計</span><strong id="sum-addons">NT$0</strong></div>
+          <div class="summary-row"><span>地區車馬費</span><strong id="sum-travel">尚未選擇地區</strong></div>
+        </div>
+
+        <div id="sum-error" class="summary-error" hidden></div>
+        <hr class="summary-divider" />
+
+        <div class="summary-total tabular">
+          <span>預估總金額</span>
+          <strong id="sum-total">—</strong>
+        </div>
+        <div class="summary-hours tabular" id="sum-hours">預估工時計算中…</div>
+
+        <a id="sum-booking-link" href="{{ url_for('booking.create_booking') }}" class="btn btn-primary btn-lg btn-block">
+          帶入條件前往預約
+        </a>
+        <p class="summary-note">
+          此試算由伺服器即時計算，適用於一般居家狀況。無需線上刷卡或預付訂金，完工驗收後現場付現或轉帳。
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section section-subtle">
+  <div class="container">
+    <div class="section-header">
+      <h2>方案內容比較一覽</h2>
+      <p>所有方案皆含基本清潔工具與環保中性清潔劑，若現場有特殊污垢將於開工前事前告知。</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>服務方案</th>
+            <th>適用情境</th>
+            <th>基本工時</th>
+            <th>基礎價格</th>
+            <th>重點施作項目</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for plan in plans %}
+            <tr>
+              <td><strong style="color:var(--navy);">{{ plan.name }}</strong></td>
+              <td>{{ plan.category }}</td>
+              <td class="tabular">{{ plan.base_hours|hours }}</td>
+              <td class="tabular" style="font-weight:700; color:var(--teal-dark);">{{ plan.base_price|twd }} 起</td>
+              <td>{{ '、'.join(plan.highlights) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

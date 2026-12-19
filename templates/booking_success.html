@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}預約申請已送出 — {{ booking.booking_code }} — {{ brand_name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="success-box">
+      <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1rem;">
+        <div style="width:42px; height:42px; border-radius:50%; background:var(--green-bg); color:var(--green-text); display:grid; place-items:center; font-size:1.3rem; font-weight:800;">✓</div>
+        <div>
+          <h1 style="margin:0; font-size:1.55rem; color:var(--navy);">已收到您的預約申請</h1>
+          <p style="margin:0; color:var(--muted); font-size:0.92rem;">目前狀態：<span class="badge badge-pending">{{ booking.status_label }}</span>（專員將於營業時間 2 小時內聯繫確認）</p>
+        </div>
+      </div>
+
+      <div style="margin: 1.25rem 0; display:flex; flex-wrap:wrap; align-items:center; gap:0.75rem;">
+        <span style="font-size:0.9rem; color:var(--muted);">您的專屬預約編號：</span>
+        <span class="code-pill">{{ booking.booking_code }}</span>
+        <button type="button" class="btn btn-outline btn-sm" data-copy-text="{{ booking.booking_code }}">複製編號</button>
+      </div>
+
+      <hr class="summary-divider" />
+
+      <div class="summary-rows tabular" style="font-size:0.95rem;">
+        <div class="summary-row"><span>服務方案</span><strong>{{ booking.plan_name_snapshot }}</strong></div>
+        <div class="summary-row"><span>空間坪數</span><strong>{{ booking.size_label_snapshot }}</strong></div>
+        <div class="summary-row"><span>希望日期與時段</span><strong>{{ booking.preferred_date.isoformat() }} · {{ booking.time_slot_label }}</strong></div>
+        <div class="summary-row"><span>服務地點</span><strong>{{ booking.city }}{{ booking.district }} {{ booking.address }}</strong></div>
+        <div class="summary-row"><span>聯絡人</span><strong>{{ booking.customer_name }}（{{ booking.customer_phone }}）</strong></div>
+        {% if booking.addons_snapshot %}
+          <div class="summary-row">
+            <span>加購項目</span>
+            <strong>
+              {% for addon in booking.addons_snapshot %}
+                {{ addon.name }}（{{ addon.price|twd }}）{% if not loop.last %}、{% endif %}
+              {% endfor %}
+            </strong>
+          </div>
+        {% endif %}
+        <div class="summary-row"><span>地區車馬費</span><strong>{% if booking.travel_fee == 0 %}免車馬費{% else %}{{ booking.travel_fee|twd }}{% endif %}</strong></div>
+        <div class="summary-row"><span>預估工時</span><strong>{{ booking.estimated_hours|hours }}</strong></div>
+        <div class="summary-row" style="font-size:1.05rem; padding-top:0.35rem;">
+          <span style="color:var(--navy); font-weight:700;">預估總金額</span>
+          <strong style="color:var(--teal-dark); font-size:1.25rem;">{{ booking.estimated_price|twd }}</strong>
+        </div>
+      </div>
+
+      <div class="alert alert-info" style="margin:1.25rem 0;">
+        <strong>付款提醒：</strong>本筆預約無需預付訂金。將於服務完工並由您驗收滿意後，現場支付現金或銀行轉帳。
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
+        <a href="{{ url_for('booking.lookup', code=booking.booking_code) }}" class="btn btn-primary">前往查詢訂單進度</a>
+        <a href="{{ url_for('main.index') }}" class="btn btn-outline">返回首頁</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

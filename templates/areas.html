@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}服務地區與車馬費說明 — {{ brand_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <h1>服務地區與車馬費說明</h1>
+    <p>雙北市中心核心行政區享免車馬費服務；偏區與桃園跨區服務僅收取單次交通補貼，不會按時數重複計費。</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="card" style="margin-bottom: 1.75rem;">
+      <form method="get" action="{{ url_for('main.areas') }}" style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center;">
+        <div style="flex:1; min-width:220px;">
+          <label class="sr-only" for="area-search">搜尋行政區</label>
+          <input id="area-search" type="search" name="q" value="{{ query_text }}" placeholder="搜尋行政區（例如：大安、板橋、中壢）" class="form-control" />
+        </div>
+        {% if city_filter %}
+          <input type="hidden" name="city" value="{{ city_filter }}" />
+        {% endif %}
+        <button type="submit" class="btn btn-navy">搜尋</button>
+        {% if query_text or city_filter %}
+          <a href="{{ url_for('main.areas') }}" class="btn btn-outline">重設條件</a>
+        {% endif %}
+      </form>
+
+      <div class="filter-bar" style="margin-top: 1rem; margin-bottom: 0;">
+        <a href="{{ url_for('main.areas', q=query_text) if query_text else url_for('main.areas') }}" class="chip {{ 'active' if not city_filter else '' }}">全部縣市</a>
+        {% for city in cities %}
+          <a href="{{ url_for('main.areas', city=city, q=query_text) if query_text else url_for('main.areas', city=city) }}" class="chip {{ 'active' if city_filter == city else '' }}">{{ city }}</a>
+        {% endfor %}
+        <span style="margin-left:auto; font-size:0.86rem; color:var(--muted);" class="tabular">
+          免車馬費 {{ free_count }} 區 · 酌收車馬費 {{ fee_count }} 區 · 暫未開放 {{ unserved_count }} 區
+        </span>
+      </div>
+    </div>
+
+    {% if grouped_areas %}
+      <div style="display:grid; gap:2rem;">
+        {% for city, area_list in grouped_areas.items() %}
+          <section>
+            <h2 style="margin:0 0 0.85rem; color:var(--navy); font-size:1.3rem;">{{ city }}（{{ area_list|length }} 區）</h2>
+            <div class="area-grid">
+              {% for area in area_list %}
+                <div class="area-item {{ 'unserved' if not area.is_served else '' }}">
+                  <div class="area-item-top">
+                    <strong>{{ area.district }}</strong>
+                    {% if not area.is_served %}
+                      <span class="badge badge-unserved">暫未開放</span>
+                    {% elif area.travel_fee == 0 %}
+                      <span class="badge badge-free">免車馬費</span>
+                    {% else %}
+                      <span class="badge badge-fee tabular">車馬費 +{{ area.travel_fee|twd }}</span>
+                    {% endif %}
+                  </div>
+                  <p>{{ area.note or '一般常態服務範圍' }}</p>
+                </div>
+              {% endfor %}
+            </div>
+          </section>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align:center; padding:3rem 1.5rem;">
+        <h3 style="margin:0 0 0.5rem; color:var(--navy);">找不到符合條件的地區</h3>
+        <p style="margin:0 0 1.25rem; color:var(--muted);">請換個關鍵字試試，或聯繫客服詢問特殊專案派工。</p>
+        <a href="{{ url_for('main.areas') }}" class="btn btn-outline">查看全部地區</a>
+      </div>
+    {% endif %}
+
+    <div class="cta-banner" style="margin-top:2.5rem;">
+      <div>
+        <h2>確認所在地區後，立即計算預估價格</h2>
+        <p>在估價試算器或預約表單選擇行政區，系統會自動加上該區車馬費明細。</p>
+      </div>
+      <a href="{{ url_for('main.pricing') }}" class="btn btn-primary btn-lg">前往即時估價</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}線上預約清潔 — {{ brand_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <h1>線上免註冊預約</h1>
+    <p>填寫服務條件與希望時段即可取得預約編號。無需線上刷卡或訂金，專員確認後派工，完工驗收再付款。</p>
+  </div>
+</section>
+
+<section class="section">
+  <form method="post" action="{{ url_for('booking.create_booking') }}" class="container split-layout" data-estimator data-mode="booking" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="hp-field" aria-hidden="true">
+      <label for="website">請留空</label>
+      <input id="website" type="text" name="website" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <div style="display:grid; gap:1.5rem;">
+      {% if errors.get('pricing') %}
+        <div class="alert alert-error">{{ errors['pricing'] }}</div>
+      {% endif %}
+
+      <div class="card">
+        <h2 class="form-section-title"><span class="form-step-badge">1</span>服務方案</h2>
+        <div class="option-grid">
+          {% for plan in plans %}
+            <label class="option-card">
+              <input type="radio" name="plan_id" value="{{ plan.id }}" {{ 'checked' if form_data.plan_id|int == plan.id else '' }} />
+              <div class="option-top">
+                <strong>{{ plan.name }}</strong>
+                <span class="option-price tabular">{{ plan.base_price|twd }} 起</span>
+              </div>
+              <span class="option-sub">{{ plan.category }} · 基本 {{ plan.base_hours|hours }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        {% if errors.get('plan_id') %}<span class="field-error">{{ errors['plan_id'] }}</span>{% endif %}
+      </div>
+
+      <div class="card">
+        <h2 class="form-section-title"><span class="form-step-badge">2</span>空間坪數與加購項目</h2>
+        <div class="option-grid" style="margin-bottom:1.15rem;">
+          {% for tier in size_tiers %}
+            <label class="option-card">
+              <input type="radio" name="size_tier_id" value="{{ tier.id }}" {{ 'checked' if form_data.size_tier_id|int == tier.id else '' }} />
+              <div class="option-top">
+                <strong>{{ tier.label }}</strong>
+                <span class="option-price tabular">
+                  {% if tier.extra_price > 0 %}+{{ tier.extra_price|twd }}{% else %}含基礎價{% endif %}
+                </span>
+              </div>
+              <span class="option-sub">{{ tier.description }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        {% if errors.get('size_tier_id') %}<span class="field-error">{{ errors['size_tier_id'] }}</span>{% endif %}
+
+        <p style="margin:0.85rem 0 0.6rem; font-size:0.88rem; font-weight:600; color:var(--navy);">選配加購項目（可複選）</p>
+        <div class="option-grid">
+          {% for addon in addons %}
+            <label class="option-card">
+              <input type="checkbox" name="addon_ids" value="{{ addon.id }}" {{ 'checked' if addon.id in form_data.addon_ids else '' }} />
+              <div class="option-top">
+                <strong>{{ addon.name }}</strong>
+                <span class="option-price tabular">+{{ addon.price|twd }}</span>
+              </div>
+              <span class="option-sub">{{ addon.description }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="form-section-title"><span class="form-step-badge">3</span>預約日期、時段與服務地址</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label" for="preferred_date">希望服務日期 <span class="req">*</span></label>
+            <input id="preferred_date" type="date" name="preferred_date" min="{{ min_date }}" value="{{ form_data.preferred_date }}" class="form-control" required />
+            {% if errors.get('preferred_date') %}<span class="field-error">{{ errors['preferred_date'] }}</span>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="time_slot">希望時段 <span class="req">*</span></label>
+            <select id="time_slot" name="time_slot" class="form-control" required>
+              {% for code, label in time_slots.items() %}
+                <option value="{{ code }}" {{ 'selected' if form_data.time_slot == code else '' }}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            {% if errors.get('time_slot') %}<span class="field-error">{{ errors['time_slot'] }}</span>{% endif %}
+          </div>
+
+          <div class="form-group full">
+            <label class="field-label" for="area_id">縣市與行政區 <span class="req">*</span></label>
+            <select id="area_id" name="area_id" class="form-control" required>
+              <option value="">請選擇服務地區</option>
+              {% for city, areas in grouped_areas.items() %}
+                <optgroup label="{{ city }}">
+                  {% for area in areas %}
+                    <option value="{{ area.id }}" {{ 'selected' if form_data.area_id|string == area.id|string else '' }}>
+                      {{ area.city }}{{ area.district }} — {% if area.travel_fee == 0 %}免車馬費{% else %}車馬費 +{{ area.travel_fee|twd }}{% endif %}
+                    </option>
+                  {% endfor %}
+                </optgroup>
+              {% endfor %}
+            </select>
+            {% if errors.get('area_id') %}<span class="field-error">{{ errors['area_id'] }}</span>{% endif %}
+          </div>
+
+          <div class="form-group full">
+            <label class="field-label" for="address">詳細地址（路名／巷弄／門牌與樓層） <span class="req">*</span></label>
+            <input id="address" type="text" name="address" value="{{ form_data.address }}" placeholder="例：忠孝東路四段 100 號 8 樓之 2" class="form-control" required />
+            {% if errors.get('address') %}<span class="field-error">{{ errors['address'] }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="form-section-title"><span class="form-step-badge">4</span>聯絡資訊與備註</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label" for="customer_name">聯絡人姓名 <span class="req">*</span></label>
+            <input id="customer_name" type="text" name="customer_name" value="{{ form_data.customer_name }}" placeholder="例：王小明" class="form-control" required />
+            {% if errors.get('customer_name') %}<span class="field-error">{{ errors['customer_name'] }}</span>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="customer_phone">手機號碼 <span class="req">*</span></label>
+            <input id="customer_phone" type="tel" name="customer_phone" value="{{ form_data.customer_phone }}" placeholder="0912345678" class="form-control" required />
+            <span class="field-hint">末 4 碼將用於「免登入查詢訂單」驗證。</span>
+            {% if errors.get('customer_phone') %}<span class="field-error">{{ errors['customer_phone'] }}</span>{% endif %}
+          </div>
+
+          <div class="form-group full">
+            <label class="field-label" for="customer_email">Email（選填）</label>
+            <input id="customer_email" type="email" name="customer_email" value="{{ form_data.customer_email }}" placeholder="name@example.com" class="form-control" />
+            {% if errors.get('customer_email') %}<span class="field-error">{{ errors['customer_email'] }}</span>{% endif %}
+          </div>
+
+          <div class="form-group full">
+            <label class="field-label" for="notes">現場狀況或特別交代（選填）</label>
+            <textarea id="notes" name="notes" class="form-control" placeholder="例如：家中有貓咪請特別注意門窗、有石材地板、大樓需管理室換證等">{{ form_data.notes }}</textarea>
+            {% if errors.get('notes') %}<span class="field-error">{{ errors['notes'] }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sticky-summary" id="estimate-summary">
+      <div class="summary-card">
+        <h3>預約費用試算摘要</h3>
+        <div class="summary-rows tabular">
+          <div class="summary-row"><span>服務方案</span><strong id="sum-plan">—</strong></div>
+          <div class="summary-row"><span>空間坪數</span><strong id="sum-size">—</strong></div>
+          <div class="summary-row"><span>方案基礎價</span><strong id="sum-base">—</strong></div>
+          <div class="summary-row"><span>坪數級距加價</span><strong id="sum-size-extra">—</strong></div>
+          <div class="summary-row"><span>加購項目小計</span><strong id="sum-addons">NT$0</strong></div>
+          <div class="summary-row"><span>地區車馬費</span><strong id="sum-travel">尚未選擇地區</strong></div>
+        </div>
+
+        <div id="sum-error" class="summary-error" hidden></div>
+        <hr class="summary-divider" />
+
+        <div class="summary-total tabular">
+          <span>預估總金額</span>
+          <strong id="sum-total">—</strong>
+        </div>
+        <div class="summary-hours tabular" id="sum-hours">預估工時計算中…</div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">確認送出預約申請</button>
+        <p class="summary-note">
+          送出後狀態為「待確認」，我們將於營業時間 2 小時內與您核對時段。本預約<strong>不需線上付款</strong>，完工驗收後現場付現或轉帳。
+        </p>
+      </div>
+    </aside>
+  </form>
+</section>
+{% endblock %}

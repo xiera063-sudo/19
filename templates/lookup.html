@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}免登入查詢訂單進度 — {{ brand_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="container">
+    <h1>免登入查詢訂單進度</h1>
+    <p>請輸入預約成功時取得的「預約編號」與預約人「手機末 4 碼」，即可查詢目前處理狀態。</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container" style="max-width:740px;">
+    <div class="card" style="margin-bottom:1.75rem;">
+      <form method="post" action="{{ url_for('booking.lookup') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label" for="lookup-code">預約編號 <span class="req">*</span></label>
+            <input id="lookup-code" type="text" name="booking_code" value="{{ booking_code }}" placeholder="例：CL-20261219-7K4M" class="form-control" style="text-transform:uppercase;" required />
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="lookup-last4">手機末 4 碼 <span class="req">*</span></label>
+            <input id="lookup-last4" type="text" name="phone_last4" value="{{ phone_last4 }}" maxlength="4" inputmode="numeric" placeholder="例：5678" class="form-control" required />
+          </div>
+          <div class="form-group full">
+            <button type="submit" class="btn btn-primary btn-lg">查詢訂單狀態</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    {% if error_message %}
+      <div class="alert alert-error">{{ error_message }}</div>
+    {% endif %}
+
+    {% if booking %}
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+          <div>
+            <span style="font-size:0.84rem; color:var(--muted);">預約編號</span>
+            <h2 style="margin:0; font-size:1.35rem; color:var(--navy); font-family:ui-monospace, monospace;">{{ booking.booking_code }}</h2>
+          </div>
+          <span class="badge badge-{{ booking.status }}" style="font-size:0.9rem; padding:0.35rem 0.85rem;">{{ booking.status_label }}</span>
+        </div>
+
+        {% if booking.status == 'cancelled' %}
+          <div class="alert alert-error" style="margin:1rem 0;">此筆訂單已取消。如需重新預約，歡迎直接建立新預約單。</div>
+        {% else %}
+          <div class="timeline">
+            <div class="timeline-step {{ 'active' if booking.status == 'pending' else 'done' }}">1. 待專員確認</div>
+            <div class="timeline-step {{ 'active' if booking.status == 'confirmed' else ('done' if booking.status == 'completed' else '') }}">2. 已確認排班</div>
+            <div class="timeline-step {{ 'done' if booking.status == 'completed' else '' }}">3. 已完工結案</div>
+          </div>
+        {% endif %}
+
+        <hr class="summary-divider" />
+        <div class="summary-rows tabular">
+          <div class="summary-row"><span>服務方案</span><strong>{{ booking.plan_name_snapshot }}（{{ booking.size_label_snapshot }}）</strong></div>
+          <div class="summary-row"><span>希望日期與時段</span><strong>{{ booking.preferred_date.isoformat() }} · {{ booking.time_slot_label }}</strong></div>
+          <div class="summary-row"><span>聯絡人（遮罩保護）</span><strong>{{ booking.masked_name }} / {{ booking.masked_phone }}</strong></div>
+          <div class="summary-row"><span>服務地址（遮罩保護）</span><strong>{{ booking.masked_address }}</strong></div>
+          <div class="summary-row"><span>預估工時</span><strong>{{ booking.estimated_hours|hours }}</strong></div>
+          <div class="summary-row"><span>預估總金額</span><strong style="color:var(--teal-dark); font-size:1.15rem;">{{ booking.estimated_price|twd }}</strong></div>
+        </div>
+        <p class="summary-note">
+          為保護顧客個資，免登入查詢頁僅顯示遮罩後的聯絡資訊與地址。如需改期或取消，請來電 {{ brand_phone }} 或聯繫 LINE {{ brand_line_id }}。
+        </p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
